@@ -20,10 +20,10 @@ traz o pacote independente para outros projetos em Node.js.
 
 ## Instalação
 
-Use Node.js 24 ou mais recente. Para instalar a versão a partir do GitHub em outro projeto:
+Use Node.js 24 ou mais recente. Baixe `overture-br-1.0.1.tgz` na [página da versão v1.0.1](https://github.com/slolstrix/overture-br/releases/tag/v1.0.1) e instale o arquivo local no seu projeto:
 
 ```bash
-npm install git+https://github.com/slolstrix/overture-br.git#v1.0.1
+npm install ./overture-br-1.0.1.tgz
 ```
 
 Para rodar os testes e o exemplo de busca por cafeterias em Campinas:

@@ -161,7 +161,11 @@ export async function fetchCities(fetchImpl = fetch) {
   if (!r.ok) throw new Error(`IBGE Localidades indisponível: HTTP ${r.status}`);
   const municipios = await r.json();
   const cities = municipios
-    .map((m) => ({id: Number(m.id), name: m.nome, uf: m.microrregiao?.mesorregiao?.UF?.sigla}))
+    .map((m) => ({
+      id: Number(m.id),
+      name: m.nome,
+      uf: m.microrregiao?.mesorregiao?.UF?.sigla ?? m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla,
+    }))
     .filter((c) => Number.isFinite(c.id) && c.name && c.uf)
     .sort((a, b) => a.id - b.id);
   if (cities.length < 5570) throw new Error(`Catálogo incompleto do IBGE: ${cities.length} municípios`);

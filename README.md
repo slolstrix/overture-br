@@ -9,8 +9,9 @@ sem chave de API, sem cadastro:
 - **IBGE**: catálogo de municípios (API de Localidades v1) e geometria
   municipal (API de Malhas v3), usados para limitar a busca ao município.
 
-Extraído do [Clicau CRM](https://github.com/slolstrix/clicau-crm) — é a mesma
-biblioteca que alimenta a busca por empresas do CRM.
+A biblioteca nasceu no [Clicau CRM](https://github.com/slolstrix/clicau-crm/tree/70ebf8e/packages/overture-br),
+onde é usada para buscar empresas por município e categoria. Este repositório
+traz o pacote independente para outros projetos em Node.js.
 
 > **English summary:** Search Brazilian businesses by niche and city using
 > open data: Overture Maps Places (Parquet files read via HTTP Range) and
@@ -19,11 +20,23 @@ biblioteca que alimenta a busca por empresas do CRM.
 
 ## Instalação
 
+Use Node.js 24 ou mais recente. Para instalar a versão a partir do GitHub em outro projeto:
+
 ```bash
-npm install overture-br
+npm install git+https://github.com/slolstrix/overture-br.git#v1.0.1
 ```
 
-Requer Node.js 24+.
+Para rodar os testes e o exemplo de busca por cafeterias em Campinas:
+
+```bash
+git clone https://github.com/slolstrix/overture-br.git
+cd overture-br
+npm ci
+npm test
+npm run example
+```
+
+Os testes da suíte usam respostas controladas. O exemplo faz consultas reais ao IBGE e ao Overture Maps.
 
 ## Uso
 
@@ -38,6 +51,7 @@ import {
 // 1. Catálogo de municípios do IBGE
 const cities = await fetchCities();
 const campinas = cities.find((c) => c.name === 'Campinas' && c.uf === 'SP');
+if (!campinas) throw new Error('Campinas/SP não está no catálogo do IBGE.');
 
 // 2. Geometria do município (limite municipal, IBGE Malhas v3)
 const geo = await fetchMunicipalityGeometry(campinas.id);
@@ -65,10 +79,11 @@ Nichos disponíveis (`NICHE_CATEGORIES`): `beleza`, `estetica`, `barbearia`,
 ## API
 
 - `readPlaces(geo, niche, contains)` — empresas Overture dentro de `geo`.
-  Retorna `{rows, limited, release, scanned}`. Cada `row` é o registro
-  Overture cru acrescido de `point: [lon, lat]`. No máximo 160 resultados e
-  12 grupos Parquet por consulta, para manter poucas requisições.
-- `fetchCities(fetch?)` — `[{id, name, uf}]` do IBGE (5.570 municípios).
+  Retorna `{rows, limited, release, scanned}`. Cada `row` reúne campos
+  selecionados do Overture e `point: [lon, lat]`. A consulta lê até 12 grupos
+  Parquet e para de buscar novos grupos após encontrar 160 resultados.
+  O último grupo lido pode levar o total acima de 160.
+- `fetchCities(fetch?)` — catálogo `[{id, name, uf}]` da API de Localidades do IBGE.
 - `fetchMunicipalityGeometry(cityId, fetch?)` — `{features, bbox}` do IBGE.
   `bbox` é `[sul, oeste, norte, leste]`.
 - `inGeometry(point, geometry)` / `insideRing(point, ring)` — ponto em
@@ -82,7 +97,7 @@ Nichos disponíveis (`NICHE_CATEGORIES`): `beleza`, `estetica`, `barbearia`,
 - `release` — edição Overture fixada no manifesto incluído (`2026-11-18.0`).
 - `NICHE_CATEGORIES` — mapa nicho → categorias Overture.
 
-As funções aceitam um `fetch` opcional como último argumento, para testes.
+`fetchCities`, `fetchMunicipalityGeometry` e `fetchManifest` aceitam um `fetch` opcional para testes.
 
 ## Atualizar os dados
 
@@ -91,14 +106,14 @@ npm run fetch-manifest   # nova edição do Overture (catálogo STAC oficial)
 npm run fetch-cities     # novo catálogo de municípios do IBGE
 ```
 
+A Overture mantém as duas últimas edições nos buckets públicos. Se os arquivos da edição fixada retornarem 404, regenere o manifesto antes de executar a busca. [Calendário de edições](https://docs.overturemaps.org/release-calendar/)
+
 ## Fontes
 
-- Overture Maps Places — https://overturemaps.org (dados sob ODbL;
-  ver https://overturemaps.org/docs/licensing). Manifesto gerado do catálogo
-  STAC oficial: https://stac.overturemaps.org/catalog.json
-- IBGE, API de Localidades v1 e API de Malhas v3 —
-  https://servicodados.ibge.gov.br
+- O manifesto contém as URLs, os tamanhos e os limites geográficos dos arquivos do [catálogo STAC oficial](https://stac.overturemaps.org/catalog.json).
+- Os dados de estabelecimentos da edição 2026-11-18.0 seguem CDLA-Permissive-2.0, Apache-2.0 ou CC0-1.0 conforme a fonte. [Guia de Places](https://docs.overturemaps.org/guides/places/) · [Atribuição e licenças](https://docs.overturemaps.org/attribution/)
+- O catálogo municipal e os limites geográficos vêm das APIs de Localidades v1 e Malhas v3. [IBGE](https://servicodados.ibge.gov.br)
 
 ## Licença
 
-MIT — ver `LICENSE`. Copyright (c) 2026 Cauã / slolstrix.
+O código usa a [licença MIT](LICENSE). Copyright (c) 2026 Cauã / slolstrix.

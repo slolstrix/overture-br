@@ -91,9 +91,16 @@ test('fetchCities mapeia o formato do IBGE e rejeita catálogo incompleto', asyn
     microrregiao: {mesorregiao: {UF: {sigla: 'SP'}}},
   }));
   big[0] = {id: 3509502, nome: 'Campinas', microrregiao: {mesorregiao: {UF: {sigla: 'SP'}}}};
+  big.push({
+    id: 5101837,
+    nome: 'Boa Esperança do Norte',
+    microrregiao: null,
+    'regiao-imediata': {'regiao-intermediaria': {UF: {sigla: 'MT'}}},
+  });
   const cities = await fetchCities(async () => Response.json(big));
-  assert.equal(cities.length, 5570);
-  assert.deepEqual(cities.at(-1), {id: 3509502, name: 'Campinas', uf: 'SP'});
+  assert.deepEqual(cities.at(-1), {id: 5101837, name: 'Boa Esperança do Norte', uf: 'MT'});
+  assert.deepEqual(cities.at(-2), {id: 3509502, name: 'Campinas', uf: 'SP'});
+  assert.equal(cities.length, 5571);
   assert.equal(cities[0].id, 1000001);
 });
 
